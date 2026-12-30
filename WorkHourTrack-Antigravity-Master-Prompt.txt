@@ -1,0 +1,216 @@
+# WorkHourTrack | Antigravity master prompt
+
+Build WorkHourTrack as a working employee attendance, time tracking and productivity reporting system. Act as the implementation engineer, database designer and QA engineer. Create the actual repository, Supabase migrations, Windows app, web portal, browser extension, tests and setup guides. Start implementing after a short plan. Continue through all six features.
+
+## 1. Scope and project structure
+
+Build for one company with many teams, managers, employees and shifts. Default to Asia/Kolkata, Monday to Friday, 09:00–18:00, 60 minutes unpaid break, 10 minutes grace, and 8 expected work hours. Make these editable. Use English UI, Indian date formatting and a 24-hour clock. A scheduled break is a planning value. Deduct only recorded unpaid breaks. No subscription, billing or payroll module.
+
+Inspect the current folder first. If empty or containing only this brief, use it as the project root. If it contains unrelated work, create a new workhourtrack subfolder. Preserve existing files, Git history and secrets. Use compatible stable releases, pin dependencies and include lockfiles. Document exact versions tested.
+
+- apps/web — Next.js App Router with TypeScript, Tailwind CSS, accessible components and Recharts. One responsive portal with distinct admin, manager and employee views. Suitable for Vercel.
+- apps/windows — visible Windows 11 x64 app using .NET 10 LTS, WPF and MVVM. Include tray controls, a visible recording status, Windows account-protected local storage and an installer.
+- apps/extension — Chrome and Edge Manifest V3 extension in TypeScript for approved work domains. Include the small native messaging bridge and its installer registration under apps/windows.
+- supabase — PostgreSQL, Auth, private Storage, migrations, Edge Functions, local seed data, SQL tests and scheduled maintenance.
+- contracts — shared JSON schemas, validation fixtures, generated TypeScript database types and compatible C# models. Include integration tests that detect drift between clients.
+- docs and scripts — setup, deployment, privacy settings, test procedures and repeatable PowerShell commands.
+
+Use Supabase as the source of truth. Use authenticated API calls for state changes and RLS-protected reads. No second database server. Local data is a temporary sync queue. Implement the real data paths. Keep synthetic demo data and fake OS adapters confined to local development and tests.
+
+## 2. First run and access
+
+Create the first administrator with a documented one-time server-side setup command that binds a specific verified Supabase Auth account. Reject repeats when an admin exists. Disable anonymous enrollment and public role selection. An administrator can invite a member by email, assign an employee code, manager, team and shift, suspend access or revoke a device. Make invitation retries safe. Include login, password reset, invite acceptance, logout and session renewal. Never store passwords in application tables.
+
+Implement and test the following access matrix on the server and in PostgreSQL.
+
+- Admin manages employees, teams, shifts, holidays, approved leave, policies and reports across the company. A separate permission is required to view other people's screenshots. Audit every grant and access. Protect the last active administrator from accidental removal.
+- Manager reads assigned team attendance, usage summaries and reports and can review corrections for that team. No access to other teams. Screenshot review requires an explicit grant for the assigned team.
+- Employee sees their own hours, usage, shared screenshots, device status and policy history. They can request corrections, flag a screenshot for review and control monitoring on their device. They cannot edit raw history, roles, approvals or policies.
+- Nobody may approve their own corrections. Removing a team assignment or suspending an account must take effect on the next authorized request, even with a previously issued token.
+
+## 3. Build all six features
+
+### A. Employee attendance tracking
+
+Provide Check in, Start break, Resume and Check out. Make the desktop app the normal check-in device. Allow the same employee to end an open session from the portal if the device fails. Require a reason for this fallback. A web session never starts desktop collection.
+
+Use a transaction and an employee-level lock for each transition. Enforce one open work session per employee across devices and one open break per session. Reject invalid transitions. Checking out on break closes that break at checkout. Allow multiple closed sessions per shift without double-counting. Show a recovery screen for a missed checkout and route corrections through review. Mark stale sessions for review. Never quietly add the entire disconnected period to finalized hours.
+
+Generate scheduled shift instances including overnight shifts. Use the shift start date for attendance. Expose Present, Late, Absent, On leave, Holiday, Weekly off, In progress and Needs review. Late is a flag on a present day. Do not count that employee twice. Mark absence only after the shift has ended with no qualifying attendance, approved leave, holiday or weekly off. Flag unscheduled work for review. Store scheduled instants and timezone snapshots so future edits preserve history.
+
+### B. Working hours tracking
+
+Show gross elapsed, unpaid break, net worked, active, idle, unobserved and estimated extra time as separate values. Use server timestamps for online attendance and a monotonic desktop clock for elapsed intervals. Store UTC instants as timestamptz, use half-open intervals [start, end), and round for display only. Reconcile timers with the server after restart or reconnect.
+
+Check-in records attendance only. Provide a separate Start monitoring control. Before enabling collection, show the policy version, each data type, allowed applications and domains, intervals, retention, who can view records and a preview of what will be shared. Require an affirmative action for each optional data type. The employee can stop monitoring without ending attendance. A policy expansion requires fresh acknowledgement. Admins cannot remotely enable collection.
+
+Keep a persistent visible status and a one-click Pause control. End collection immediately on pause, break, check-out, lock, sleep, logout, exit, source loss where relevant, permission withdrawal or expiration of the approved working window. Discard pending frames. Resume only through an employee action. Never start monitoring at boot or after a crash. Show a separate attendance timer while monitoring is paused. Idle, personal pauses and missing data do not automatically reduce recorded hours.
+
+Use only the elapsed time since last input to detect idle. Default threshold is 5 minutes. Count idle from the threshold until activity resumes. Never collect keystrokes, clicks, clipboard data, file names, document text, webcam, microphone, GPS, browser history or live video. Do not install a hidden service or bypass privacy controls.
+
+### C. Automatic screenshot monitoring
+
+Default screenshot collection to off. Once expressly enabled, let the employee choose and preview a single eligible work application window. Use supported Windows Graphics Capture APIs, visible OS indicators and a clear local confirmation. Restrict eligible sources to approved work windows. Reject full displays, browsers, password managers, private messaging, security prompts and unverified sources. If a picker cannot prove which source was selected, fail closed and use a supported employee-driven window selection flow with verifiable source identity. Never fall back to full-screen capture.
+
+Take one still every 10 minutes by default, configurable from 5 to 60 minutes. Show the next capture time and allow Skip next. Immediately before capture and upload, recheck active session, fresh authorization, policy, opt-in, non-idle state and selected foreground window identity. Skip if the window is minimized, protected, changed, closed or ambiguous. Require a new selection if its identity is lost. Never capture offline, backfill missed images or store continuous frames.
+
+Apply employee-defined masks and default blur locally before encoding. Drop the frame if masking fails or geometry changes invalidate masks. Offer a brief local discard window before upload. Keep raw pixels in memory only. Resize to at most 1280 pixels wide, strip metadata and cap each encoded WebP at 250 KB. Use a private Supabase bucket. Implement a permission-checked gallery with date and employee filters, capture times, review requests, deletion history and a visible expiration date. No public links or bulk image export.
+
+### D. Application usage tracking
+
+While the employee has enabled activity tracking, measure the foreground application in short intervals. Resolve it locally against approved application identifiers. Save only the approved label and duration. Group everything else as Unclassified without its name, path or title. Stop allocating app time during idle, lock, pause, break or lost authorization. Split intervals on focus and session changes. A missed sample is a gap. Never credit a long sleep or crash gap to the last app. Show top apps and duration trends with drill-down by day.
+
+### E. Website activity tracking
+
+Use an employee-enabled extension in a designated work browser profile. Request optional host permissions only for approved work origins, from a user gesture. Disable incognito operation. Do not request browser history, cookies, unrestricted tabs access or permission to read page contents. Resolve only the focused active tab in an approved browser. Reduce its URL locally to an approved hostname and immediately discard the original. Never transmit paths, query strings, titles, credentials, searches, fragments or page content.
+
+Pair the extension with the running desktop app via native messaging. Restrict the host to the registered extension IDs, validate messages, use a short-lived pairing challenge and display enabled or paused status in the extension. The bridge must never start tracking on its own. No database credentials or Supabase session tokens in the extension. Discard stale events and events from an unpaired profile, unfocused browser or different session. Stop on loss of desktop authorization. If the extension is absent or permissions are denied, show Website tracking unavailable and continue attendance.
+
+For each active interval, a verified domain may refine the browser app record. Keep app and domain breakdowns as two views of that same time. For example, 20 minutes in Edge including 12 minutes on an approved domain remains 20 minutes total. Never add them to get 32.
+
+### F. Employee productivity reports
+
+Build daily, weekly, monthly and custom-range reports with team, employee, shift and category filters. Include an attendance register, late arrivals, missing checkouts, extra hours, break analysis, app usage, domain usage and a productivity breakdown. Add accessible charts, exact values in a table, pagination, CSV and printable PDF exports. Use identical permission checks and calculations for screen and exports. Defend against spreadsheet formula injection. Never put screenshots or access URLs into exports.
+
+Use one canonical calculation layer in PostgreSQL. Intersect activity with eligible work intervals, remove breaks, exclude overlaps and split intervals at local midnight for calendar reports. Label shift-date reports separately. Use seconds internally.
+
+- Gross = duration of the union of approved or valid work sessions.
+- Net worked = gross minus the union of unpaid breaks inside those sessions.
+- Estimated extra time = max(0, net worked minus scheduled target) once per shift, subject to review. This is not a payroll instruction.
+- Net worked = active + idle + unobserved. Paused monitoring, unsupported periods and sync gaps are unobserved. Never infer misconduct from a gap.
+- Active = productive + neutral + non-work + unclassified. Apply one category per interval. An approved domain rule overrides an app rule. An unidentified browser tab stays unclassified. Default unknown items to unclassified. Store the matched rule version at capture time. Do not silently rewrite prior reports after rule changes.
+- Productive share = 100 × productive / active. Coverage = 100 × (active + idle) / net worked. For zero denominators display N/A. Show unclassified time and coverage next to the percentage. Label it as a measure of categorized computer use. Do not grade people from screenshots, automatically discipline them, rank employees or equate activity with output.
+- Aggregate team percentages from sums of seconds, never by averaging individual percentages.
+
+Required report fixture — 09:00 to 18:00 with a 13:00–14:00 unpaid break gives 9 h gross and 8 h net. Active 360 min, idle 30 min, unobserved 90 min. Productive 252 min, neutral 54 min, non-work 18 min, unclassified 36 min. Expected productive share 70%, coverage 81.25%, extra time 0. The dashboard, CSV and PDF must match.
+
+## 4. Supabase database contract
+
+Write complete, ordered, timestamped SQL migrations in supabase/migrations. Build from a fresh local Supabase instance without manual table creation. Include the schema diagram, data dictionary, safe forward fixes and an upgrade guide. Use real constraints, explicit foreign keys and indexes. Use UUID primary keys unless a natural composite key is more appropriate. Give mutable tables created_at, updated_at and an update trigger. Use constrained values for states and roles. Avoid cascading deletion of historical time records.
+
+Implement at least this logical schema. Refine columns and add supporting tables where needed.
+
+1. Organization and identity
+   - company_settings — singleton company name, timezone, workweek, defaults and retention limits.
+   - teams — id, unique name, active.
+   - employees — id, unique auth_user_id referencing auth.users, unique employee_code, display_name, team_id, role, status, joined_on, left_on.
+   - manager_teams — manager_id, team_id, valid_from, valid_until. Block overlapping duplicate grants.
+   - screenshot_grants — grantee_id, team_id, granted_by, granted_at, expires_at, revoked_at.
+   - devices — employee_id, installation_id, friendly_name, app_version, approved_at, last_seen_at, revoked_at. No hardware fingerprint.
+   - invitations — normalized email, employee_id, status, expires_at, invited_by. Use Supabase Auth invitation links. Store no plaintext invitation secrets.
+
+2. Scheduling and attendance
+   - shift_templates — name, local_start, local_end, crosses_midnight, target_minutes, grace_minutes, weekdays.
+   - shift_assignments — employee_id, shift_id, effective_from, effective_to.
+   - shift_instances — employee_id, shift_date, scheduled_start, scheduled_end, timezone, target_minutes, grace_minutes, day_type. Preserve snapshots and prevent overlapping shifts.
+   - holidays and leave_requests — dates, employee where applicable, status, reviewer and review timestamps.
+   - work_sessions — employee_id, shift_instance_id, device_id, check_in_at, check_out_at, status, source, revision, last_heartbeat_at, review_reason.
+   - break_intervals — session_id, started_at, ended_at, paid, type.
+   - attendance_events — immutable event_id, employee_id, device_id, session_id, kind, client_time, received_at, effective_at, sequence, result and reason_code.
+   - correction_requests — employee_id, session_id or shift_instance_id, proposed changes, reason, base_revision, status, decided_by, decided_at, decision_note. Preserve original events and audit before and after values when approved.
+
+3. Monitoring and reports
+   - policy_versions — immutable settings, version, effective_at, published_by, eligibility schedule, intervals, retention and notice text.
+   - policy_acknowledgements — employee_id, policy_id, device_id, enabled_scopes, acknowledged_at, withdrawn_at. Preserve the history of changes.
+   - usage_rules — policy_id, kind, normalized_identifier, safe_label, category, allow_capture. Unique per policy, kind and identifier.
+   - monitoring_periods — session_id, device_id, acknowledgement_id, scopes, started_at, ended_at, stop_reason, authorization_expiry. At most one live period per session.
+   - activity_intervals — id, session_id, period_id, started_at, ended_at, activity_state, app_rule_id, optional domain_rule_id, category, policy_id, source_event_id. Store active or idle only. Derive gaps. Use a single canonical timeline.
+   - screenshots — id, employee_id, session_id, period_id, device_id, captured_at, object_key, byte_size, policy_id, status, expires_at, deleted_at. Never store image bytes, public URLs or access tokens in PostgreSQL.
+   - screenshot_reviews — screenshot_id, employee_id, reason, status, reviewer_id, resolved_at.
+   - audit_log — immutable actor, action, target, request_id, redacted change summary and timestamp. No secret values, URLs, raw images or browsing content.
+   - maintenance_runs — job, cursor, started_at, finished_at, affected_count and sanitized error summary.
+   - Derive daily summaries, per-shift totals, top apps, top domains and team totals through access-controlled SQL functions or security-invoker views. Keep any caches private, refresh affected dates on corrections or late sync and reconcile summaries before raw data expiry.
+
+4. Mandatory integrity checks
+   - Unique open session per employee and open break per session using partial unique indexes. Prevent overlaps, including simultaneous historical corrections, with range constraints or equivalent transaction-safe validation.
+   - Positive interval lengths, breaks within sessions, identity consistency between employee, device, session and period, and accepted scope at each recorded interval. Enforce this inside server transactions.
+   - Unique command/event IDs for retries. Identical retries return the original result. Reject a changed payload with a reused ID. Record device sequence numbers and handle gaps explicitly.
+   - Index foreign keys, membership and permission predicates, employee plus date, session plus interval start, shift date, screenshot expiry and unresolved reviews. Avoid per-second database writes. Test query plans against representative local data.
+
+## 5. Authorization, RPCs and Storage
+
+Enable Row Level Security on every exposed table. Revoke broad default privileges from PUBLIC, anon and authenticated before granting the minimum needed. Use auth.uid() mapped to an active employee. Never trust a client-supplied role, employee ID, mutable user metadata or company setting as proof of access. Deny direct client writes to roles, audit records, raw events, screenshot metadata and time totals. Test direct Data API access independently of the UI.
+
+Use private, non-exposed helper functions to avoid recursive policies. Prefer security invoker. When a privileged operation is essential, strictly authorize the caller, fully qualify object names, fix the search_path, limit ownership privileges and explicitly restrict EXECUTE grants. Apply the same scoping to views, reports, exports, Realtime channels if used, and Storage. Keep elevated credentials only in trusted server secrets. Use the publishable key with user sessions in the web and Windows clients.
+
+Implement typed commands with example requests, responses and structured errors. Keep atomic state changes inside one database transaction per command.
+
+- invite_employee, register_device, revoke_device, publish_policy, acknowledge_policy, withdraw_scope
+- check_in, start_break, end_break, check_out, submit_correction, review_correction
+- start_monitoring, renew_authorization, stop_monitoring, sync_attendance_events, ingest_activity_batch
+- upload_screenshot, view_screenshot, request_screenshot_review, purge_expired_data
+- attendance_report, usage_report, productivity_report, export_report
+
+Use Supabase Edge Functions for Auth administration, image handling and scheduled jobs. Verify the user identity, active membership, role, ownership and input schema before any privileged operation. Use rate limits, request IDs and bounded payloads. Return actionable errors such as SESSION_ALREADY_OPEN, DEVICE_REVOKED, POLICY_CHANGED and REVISION_CONFLICT.
+
+Provision a private work-screenshots bucket with size and MIME limits using a repeatable setup step. Deny direct client object reads, listing and writes. A trusted function verifies the current scope, timestamp, approved session, file signature and decoded dimensions. Generate an opaque object path server-side. Use a pending → ready flow and clean up partial uploads. Do not allow overwrite. Verify authorization and log every view including thumbnails. Stream authorized images through a no-store endpoint and keep them out of public caches.
+
+Default retention proposals are 7 days for screenshots and 30 days for detailed usage. Make both configurable and visible. Stop serving expired objects immediately. Run a daily idempotent cleanup job using the Storage API to delete files, confirm deletion and then mark the metadata deleted. Retry failures, detect orphaned objects and show the last successful cleanup. Document retention of aggregates, attendance and audit records separately for company review. Never alter managed Supabase cron/schema ownership or apply broad privilege revocations to managed schemas.
+
+## 6. Sync, reliability and privacy boundaries
+
+Require online authorization for a new check-in and each monitoring start. Allow an already checked-in employee to record a break, resume attendance or check out during an outage. Keep those commands in a bounded, encrypted per-user queue protected by Windows credentials. Show Pending sync and never lose a queued check-out on restart. Keep one user's records separate from another's. Retry in order with backoff and idempotency keys. If timestamps conflict with server history, a remote checkout or a clock change, preserve the claim for review without creating extra hours.
+
+While monitoring, renew a short server authorization every 15 seconds, with a hard expiry of 30 seconds. Stop on local disconnect detection, failed renewal, revoked permissions or expiry, whichever occurs first. Sensitive capture requires a fresh online check each time. A remote stop invalidates the server session immediately. Reject any later data, and document the local detection delay. Do not queue screenshots, domains or app history offline. Send compact validated activity intervals on renewal, on state transitions and at stop. A failed final flush must not delay a local stop. Discard unsent monitoring data on withdrawal or disconnect and show gaps honestly.
+
+Never silently infer an entire period from the last heartbeat. Distinguish device connectivity, attendance and monitoring in the portal. An offline device does not imply absence. Show last synced time and prompt for reconciliation. Do not promise tamper-proof data from an employee-controlled device.
+
+## 7. Interface and user journeys
+
+Design a professional corporate interface with a deep navy sidebar, light neutral canvas, teal primary actions and amber review indicators. Use readable typography, consistent spacing, accessible contrast and text labels alongside color. Build keyboard support, focus styles, mobile navigation, loading states, errors with retry, permission-denied states and useful empty states. Avoid decorative filler or fake metrics.
+
+- Admin home — date and team filters, scheduled headcount, present, late, absent, on break, missed checkouts, hours trend and a searchable employee table. A row opens the employee's shift timeline, reports and permitted screenshot gallery. Show last refresh time. Keep sensitive images off the overview.
+- Management — employees, invitations, teams, shift calendar, holidays, approved leave, devices, correction requests, work app and domain classifications, screenshot grants, policy history, audit log and retention status.
+- Manager — assigned teams only, exceptions needing action, correction comparison with approve or reject and reason, reports and authorized review queue.
+- Employee portal — My day, My timesheet, My activity, My shared screenshots, corrections and privacy settings. Show a plain-language explanation of each metric and what was missing.
+- Desktop mini window — clock, current shift, worked time, break time, monitoring state, selected source, next screenshot, Skip next, Pause monitoring, Start break, Check out and sync status. Show a distinct tray icon and clear text while monitoring. Closing the app stops observation and explains any still-open attendance session. No hidden monitoring on minimize.
+- Browser extension — paired profile, permitted host list, active or paused state, permission controls and disconnect button.
+
+## 8. Implementation order and acceptance tests
+
+Implement in the following order. Update a short checklist as each milestone passes. Do not stop after scaffolding, design previews or the initial migration.
+
+1. Create the repository, local Supabase environment, migrations, grants, constraints, Auth bootstrap and isolated demo fixtures. Verify a clean local rebuild and permission tests.
+2. Build attendance and correction workflows end to end, including desktop login, duplicate-click protection, interruption recovery and the web timesheet.
+3. Add policy approval, visible desktop controls, activity intervals, the extension and window-only screenshots. Verify pause, revocation, file deletion and denied permissions.
+4. Build reports and exports on the same calculation layer. Finish admin and manager workflows, desktop packaging and deployment instructions.
+5. Run all available tests, fix failures and summarize the actual results. Continue independent work if Windows, Docker, browser permissions or deployment credentials are unavailable. Give exact commands for any unrun checks. Never report a mock result as a native or production test.
+
+Include automated SQL tests, TypeScript unit and browser tests, .NET tests with a controllable clock, extension tests and a manual Windows verification sheet for OS dialogs and the installer. Include these pass conditions.
+
+- A double check-in from two devices results in exactly one open session. A duplicated offline checkout closes it only once. An open break closes at checkout. Concurrent corrections cannot overlap work periods.
+- A 22:00–06:00 shift with a 30-minute break totals 7 h 30 min. Its attendance belongs to the starting date. Calendar totals split across midnight and reconcile. Test grace boundaries, a holiday, approved leave, an open shift and a zero-hour day.
+- The required report fixture and the 20-minute browser example pass in the UI and exports. Zero denominators display N/A. Missing monitoring and a missing extension do not count as non-work.
+- No image or usage event is accepted outside its authorized period. Test a pause just before upload, revoked policy, break, locked screen, revoked device, blocked window, cancelled picker, minimized window, app exit, sleep, lost focus and network loss. On restart monitoring is off.
+- Test tab switches, unfocused windows, unapproved domains, extension removal, incognito exclusion, stale messages and unpaired profiles. Confirm raw URLs, titles, filenames and user input never appear in payloads, storage or logs.
+- Test employee A versus employee B, manager versus another team, revoked manager, suspended employee, anonymous user and admin without screenshot permission. Deny direct record edits, self-promotion, guessed image paths, public listing, unauthorized exports and access after expiry. Verify logs for permitted screenshot views.
+- Test an interrupted upload, expiry cleanup, cleanup retry and orphan recovery using disposable local data. Verify both Storage contents and database state.
+- Run responsive web checks at 390, 768 and 1440 pixels. Test keyboard navigation and desktop scaling. Test a clean Windows install, extension pairing, logout and uninstall.
+
+## 9. Required delivery
+
+Provide the code and all files in the project. Include these outputs.
+
+- README.md with a beginner-friendly Windows PowerShell quick start, exact prerequisites, tested versions, root scripts, expected localhost addresses, troubleshooting and how to log in as each demo role. Explain the local Supabase container requirement and a separate hosted setup. Never run a reset, destructive migration or seed against a linked or production project.
+- .env.example for each component with placeholder values and a public-versus-server-only table. Include NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, the corresponding Windows public settings, allowed origins, approved extension IDs and the names of server-only secrets. Do not put secrets in the browser bundle, installer, repository, screenshots or logs.
+- supabase/migrations, local-only seed scripts, storage provisioning, scheduled maintenance setup, Edge Functions, generated database types and database tests. Seed a local admin, two managers, two teams and six employees with seven days of realistic synthetic time data, a missed check-out and a pending correction. Use synthetic image fixtures only. No default production password.
+- docs/DEPLOYMENT.md with exact steps for a new Supabase project, migration review, Auth redirect URLs and email invitation setup, private bucket, server secrets, Edge Function deployment, maintenance schedule, Vercel web deployment and smoke tests. Include backup, restore and rollback guidance. Never deploy, send real invites or enable real monitoring as a side effect of setup.
+- docs/WINDOWS.md covering build, package, native messaging host registration for both browsers, extension installation for development and release, pairing, code signing prerequisites, upgrades and clean uninstall. Provide build scripts for the Windows installer and extension ZIP. Report genuine output paths when built. Identify any unsigned or untested artifacts.
+- docs/PRIVACY.md with an editable employee notice, data flow, access matrix, visible controls, opt-out and correction process, retention settings and a checklist for company review before real-world use. Do not make legal compliance guarantees.
+- docs/TESTING.md and a final verification table mapping the six requested features to their implementation files, actual test commands, results and remaining limitations.
+
+Before adopting a platform API, check its official documentation for the versions selected. Useful starting points follow.
+
+- https://supabase.com/docs/guides/database/postgres/row-level-security
+- https://supabase.com/docs/guides/database/functions
+- https://supabase.com/docs/guides/getting-started/api-keys
+- https://supabase.com/docs/guides/storage/buckets/fundamentals
+- https://supabase.com/docs/guides/storage/management/delete-objects
+- https://learn.microsoft.com/en-us/windows/apps/develop/media-authoring-processing/screen-capture
+- https://learn.microsoft.com/en-us/windows/apps/develop/ui/display-ui-objects
+- https://developer.chrome.com/docs/extensions/reference/api/tabs
+- https://developer.chrome.com/docs/extensions/reference/api/permissions
+- https://developer.chrome.com/docs/extensions/reference/manifest/incognito
+- https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging
+
+Begin now. Create the files, run the available checks and finish with a concise handover that a Windows user can follow from a clean checkout.

@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://workhourtrack.local/schemas/common.schema.json",
+  "title": "WorkHourTrack Common Types",
+  "type": "object",
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "IsoDateTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "IsoDate": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "EmployeeRole": {
+      "type": "string",
+      "enum": ["admin", "manager", "employee"]
+    },
+    "EmployeeStatus": {
+      "type": "string",
+      "enum": ["invited", "active", "suspended", "offboarded"]
+    },
+    "InvitationStatus": {
+      "type": "string",
+      "enum": ["pending", "accepted", "revoked", "expired"]
+    },
+    "DayType": {
+      "type": "string",
+      "enum": ["workday", "weekly_off", "holiday"]
+    },
+    "AttendanceStatus": {
+      "type": "string",
+      "enum": [
+        "present",
+        "late",
+        "absent",
+        "on_leave",
+        "holiday",
+        "weekly_off",
+        "in_progress",
+        "needs_review"
+      ]
+    },
+    "WorkSessionStatus": {
+      "type": "string",
+      "enum": ["open", "on_break", "closed", "needs_review", "corrected"]
+    },
+    "SessionSource": {
+      "type": "string",
+      "enum": ["desktop", "web_fallback", "correction"]
+    },
+    "BreakType": {
+      "type": "string",
+      "enum": ["scheduled", "unscheduled", "fallback"]
+    },
+    "AttendanceEventKind": {
+      "type": "string",
+      "enum": ["check_in", "start_break", "end_break", "check_out", "web_fallback_checkout"]
+    },
+    "CorrectionStatus": {
+      "type": "string",
+      "enum": ["pending", "approved", "rejected", "cancelled"]
+    },
+    "LeaveStatus": {
+      "type": "string",
+      "enum": ["pending", "approved", "rejected", "cancelled"]
+    },
+    "MonitoringScope": {
+      "type": "string",
+      "enum": ["activity", "website", "screenshot"]
+    },
+    "ActivityState": {
+      "type": "string",
+      "enum": ["active", "idle"]
+    },
+    "UsageRuleKind": {
+      "type": "string",
+      "enum": ["app", "domain"]
+    },
+    "UsageCategory": {
+      "type": "string",
+      "enum": ["productive", "neutral", "non_work", "unclassified"]
+    },
+    "ScreenshotStatus": {
+      "type": "string",
+      "enum": ["pending", "ready", "expired", "deleted", "rejected"]
+    },
+    "ScreenshotReviewStatus": {
+      "type": "string",
+      "enum": ["pending", "approved_delete", "kept", "dismissed"]
+    },
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "EMPLOYEE_SUSPENDED",
+        "ADMIN_ALREADY_EXISTS",
+        "LAST_ADMIN_PROTECTED",
+        "SESSION_ALREADY_OPEN",
+        "NO_OPEN_SESSION",
+        "BREAK_ALREADY_OPEN",
+        "NO_OPEN_BREAK",
+        "INVALID_TRANSITION",
+        "DEVICE_REVOKED",
+        "DEVICE_NOT_FOUND",
+        "POLICY_CHANGED",
+        "SCOPE_NOT_ACCEPTED",
+        "AUTHORIZATION_EXPIRED",
+        "MONITORING_STOPPED",
+        "REVISION_CONFLICT",
+        "OVERLAPPING_INTERVAL",
+        "IDEMPOTENCY_CONFLICT",
+        "SEQUENCE_GAP",
+        "SELF_APPROVAL_FORBIDDEN",
+        "SCREENSHOT_GRANT_REQUIRED",
+        "SCREENSHOT_EXPIRED",
+        "INVALID_IMAGE_SIGNATURE",
+        "IMAGE_TOO_LARGE",
+        "INVALID_DIMENSIONS",
+        "RATE_LIMITED",
+        "VALIDATION_ERROR",
+        "NOT_FOUND",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "StructuredError": {
+      "type": "object",
+      "required": ["code", "message", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "$ref": "#/$defs/ErrorCode" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "request_id": { "type": "string", "minLength": 1 },
+        "details": { "type": "object" }
+      }
+    }
+  }
+}

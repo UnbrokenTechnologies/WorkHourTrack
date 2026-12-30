@@ -1,0 +1,45 @@
+{
+  "name": "required-report-fixture",
+  "description": "09:00 to 18:00 with a 13:00-14:00 unpaid break gives 9 h gross and 8 h net. Active 360 min, idle 30 min, unobserved 90 min. Productive 252 min, neutral 54 min, non-work 18 min, unclassified 36 min. Expected productive share 70%, coverage 81.25%, extra time 0.",
+  "timezone": "Asia/Kolkata",
+  "shift": {
+    "shift_date": "2026-12-28",
+    "scheduled_start": "2026-12-28T03:30:00Z",
+    "scheduled_end": "2026-12-28T12:30:00Z",
+    "target_minutes": 480,
+    "grace_minutes": 10
+  },
+  "session": {
+    "check_in_at": "2026-12-28T03:30:00Z",
+    "check_out_at": "2026-12-28T12:30:00Z",
+    "breaks": [
+      {
+        "started_at": "2026-12-28T07:30:00Z",
+        "ended_at": "2026-12-28T08:30:00Z",
+        "paid": false
+      }
+    ]
+  },
+  "activity_seconds": {
+    "productive": 15120,
+    "neutral": 3240,
+    "non_work": 1080,
+    "unclassified": 2160,
+    "idle": 1800
+  },
+  "expected": {
+    "gross_seconds": 32400,
+    "unpaid_break_seconds": 3600,
+    "net_worked_seconds": 28800,
+    "active_seconds": 21600,
+    "idle_seconds": 1800,
+    "unobserved_seconds": 5400,
+    "estimated_extra_seconds": 0,
+    "productive_seconds": 15120,
+    "neutral_seconds": 3240,
+    "non_work_seconds": 1080,
+    "unclassified_seconds": 2160,
+    "productive_share_pct": 70.0,
+    "coverage_pct": 81.25
+  }
+}

@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://workhourtrack.local/schemas/commands.schema.json",
+  "title": "WorkHourTrack Typed Commands",
+  "type": "object",
+  "$defs": {
+    "InviteEmployeeRequest": {
+      "type": "object",
+      "required": ["request_id", "email", "employee_code", "display_name", "role"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "employee_code": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "display_name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "$ref": "common.schema.json#/$defs/EmployeeRole" },
+        "team_id": { "type": ["string", "null"], "format": "uuid" },
+        "manager_id": { "type": ["string", "null"], "format": "uuid" },
+        "shift_id": { "type": ["string", "null"], "format": "uuid" },
+        "joined_on": { "$ref": "common.schema.json#/$defs/IsoDate" }
+      }
+    },
+    "RegisterDeviceRequest": {
+      "type": "object",
+      "required": ["request_id", "installation_id", "friendly_name", "app_version"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "installation_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "friendly_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "app_version": { "type": "string", "minLength": 1, "maxLength": 32 }
+      }
+    },
+    "RevokeDeviceRequest": {
+      "type": "object",
+      "required": ["request_id", "device_id", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 300 }
+      }
+    },
+    "UsageRuleInput": {
+      "type": "object",
+      "required": ["kind", "normalized_identifier", "safe_label", "category", "allow_capture"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "$ref": "common.schema.json#/$defs/UsageRuleKind" },
+        "normalized_identifier": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "safe_label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "$ref": "common.schema.json#/$defs/UsageCategory" },
+        "allow_capture": { "type": "boolean" }
+      }
+    },
+    "PublishPolicyRequest": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "version_label",
+        "notice_text",
+        "idle_threshold_seconds",
+        "screenshot_interval_minutes",
+        "screenshot_retention_days",
+        "usage_retention_days",
+        "eligible_days",
+        "eligible_start_local",
+        "eligible_end_local",
+        "rules"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "version_label": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "notice_text": { "type": "string", "minLength": 20, "maxLength": 8000 },
+        "idle_threshold_seconds": { "type": "integer", "minimum": 60, "maximum": 3600 },
+        "screenshot_interval_minutes": { "type": "integer", "minimum": 5, "maximum": 60 },
+        "screenshot_retention_days": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "usage_retention_days": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "eligible_days": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 7,
+          "items": { "type": "integer", "minimum": 1, "maximum": 7 }
+        },
+        "eligible_start_local": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+        "eligible_end_local": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": { "$ref": "#/$defs/UsageRuleInput" }
+        }
+      }
+    },
+    "AcknowledgePolicyRequest": {
+      "type": "object",
+      "required": ["request_id", "policy_id", "device_id", "enabled_scopes"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "policy_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "enabled_scopes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/MonitoringScope" }
+        }
+      }
+    },
+    "WithdrawScopeRequest": {
+      "type": "object",
+      "required": ["request_id", "device_id", "withdrawn_scopes", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "withdrawn_scopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/MonitoringScope" }
+        },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 300 }
+      }
+    },
+    "CheckInRequest": {
+      "type": "object",
+      "required": ["event_id", "device_id", "sequence", "client_time"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "sequence": { "type": "integer", "minimum": 1 },
+        "client_time": { "$ref": "common.schema.json#/$defs/IsoDateTime" }
+      }
+    },
+    "BreakTransitionRequest": {
+      "type": "object",
+      "required": ["event_id", "session_id", "device_id", "sequence", "client_time"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "session_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "sequence": { "type": "integer", "minimum": 1 },
+        "client_time": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+        "break_type": { "$ref": "common.schema.json#/$defs/BreakType" }
+      }
+    },
+    "CheckOutRequest": {
+      "type": "object",
+      "required": ["event_id", "session_id", "sequence", "client_time", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "session_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "type": ["string", "null"], "format": "uuid" },
+        "sequence": { "type": "integer", "minimum": 1 },
+        "client_time": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+        "source": { "$ref": "common.schema.json#/$defs/SessionSource" },
+        "fallback_reason": { "type": ["string", "null"], "minLength": 5, "maxLength": 500 }
+      }
+    },
+    "SubmitCorrectionRequest": {
+      "type": "object",
+      "required": ["request_id", "reason", "base_revision", "proposed_check_in_at", "proposed_check_out_at"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "session_id": { "type": ["string", "null"], "format": "uuid" },
+        "shift_instance_id": { "type": ["string", "null"], "format": "uuid" },
+        "base_revision": { "type": "integer", "minimum": 0 },
+        "proposed_check_in_at": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+        "proposed_check_out_at": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+        "proposed_breaks": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "required": ["started_at", "ended_at", "paid", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "started_at": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+              "ended_at": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+              "paid": { "type": "boolean" },
+              "type": { "$ref": "common.schema.json#/$defs/BreakType" }
+            }
+          }
+        },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 500 }
+      }
+    },
+    "ReviewCorrectionRequest": {
+      "type": "object",
+      "required": ["request_id", "correction_id", "decision", "decision_note"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "correction_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "decision": { "type": "string", "enum": ["approved", "rejected"] },
+        "decision_note": { "type": "string", "minLength": 3, "maxLength": 500 }
+      }
+    },
+    "StartMonitoringRequest": {
+      "type": "object",
+      "required": ["request_id", "session_id", "device_id", "policy_id", "scopes"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "session_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "policy_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "scopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/MonitoringScope" }
+        }
+      }
+    },
+    "RenewAuthorizationRequest": {
+      "type": "object",
+      "required": ["request_id", "period_id", "device_id", "sequence"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "period_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "sequence": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "StopMonitoringRequest": {
+      "type": "object",
+      "required": ["request_id", "period_id", "device_id", "stop_reason"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "period_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "stop_reason": { "type": "string", "minLength": 2, "maxLength": 100 }
+      }
+    },
+    "ActivityIntervalInput": {
+      "type": "object",
+      "required": ["source_event_id", "started_at", "ended_at", "activity_state"],
+      "additionalProperties": false,
+      "properties": {
+        "source_event_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "started_at": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+        "ended_at": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+        "activity_state": { "$ref": "common.schema.json#/$defs/ActivityState" },
+        "app_identifier": { "type": ["string", "null"], "maxLength": 200 },
+        "domain_hostname": { "type": ["string", "null"], "maxLength": 200 }
+      }
+    },
+    "IngestActivityBatchRequest": {
+      "type": "object",
+      "required": ["request_id", "period_id", "device_id", "sequence", "intervals"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "period_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "sequence": { "type": "integer", "minimum": 1 },
+        "intervals": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 120,
+          "items": { "$ref": "#/$defs/ActivityIntervalInput" }
+        }
+      }
+    },
+    "SyncAttendanceEventsRequest": {
+      "type": "object",
+      "required": ["request_id", "device_id", "events"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "required": ["event_id", "kind", "sequence", "client_time"],
+            "additionalProperties": false,
+            "properties": {
+              "event_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+              "session_id": { "type": ["string", "null"], "format": "uuid" },
+              "kind": { "$ref": "common.schema.json#/$defs/AttendanceEventKind" },
+              "sequence": { "type": "integer", "minimum": 1 },
+              "client_time": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+              "break_type": { "$ref": "common.schema.json#/$defs/BreakType" },
+              "fallback_reason": { "type": ["string", "null"], "maxLength": 500 }
+            }
+          }
+        }
+      }
+    },
+    "UploadScreenshotMetadata": {
+      "type": "object",
+      "required": ["request_id", "period_id", "device_id", "captured_at", "byte_size", "width", "height", "app_identifier"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "period_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "device_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "captured_at": { "$ref": "common.schema.json#/$defs/IsoDateTime" },
+        "byte_size": { "type": "integer", "minimum": 64, "maximum": 256000 },
+        "width": { "type": "integer", "minimum": 1, "maximum": 1280 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 2160 },
+        "app_identifier": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "RequestScreenshotReviewRequest": {
+      "type": "object",
+      "required": ["request_id", "screenshot_id", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "screenshot_id": { "$ref": "common.schema.json#/$defs/Uuid" },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 500 }
+      }
+    },
+    "ReportFilterRequest": {
+      "type": "object",
+      "required": ["start_date", "end_date", "grouping"],
+      "additionalProperties": false,
+      "properties": {
+        "start_date": { "$ref": "common.schema.json#/$defs/IsoDate" },
+        "end_date": { "$ref": "common.schema.json#/$defs/IsoDate" },
+        "grouping": { "type": "string", "enum": ["calendar_date", "shift_date"] },
+        "team_id": { "type": ["string", "null"], "format": "uuid" },
+        "employee_id": { "type": ["string", "null"], "format": "uuid" },
+        "shift_id": { "type": ["string", "null"], "format": "uuid" },
+        "category": { "type": ["string", "null"], "enum": ["productive", "neutral", "non_work", "unclassified", null] },
+        "page": { "type": "integer", "minimum": 1, "default": 1 },
+        "page_size": { "type": "integer", "minimum": 1, "maximum": 200, "default": 25 }
+      }
+    }
+  }
+}

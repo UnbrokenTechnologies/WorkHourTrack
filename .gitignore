@@ -1,0 +1,37 @@
+# Dependencies & builds
+node_modules/
+.next/
+out/
+dist/
+dist-zip/
+build/
+coverage/
+*.tsbuildinfo
+
+# .NET / Windows build outputs
+apps/windows/**/bin/
+apps/windows/**/obj/
+apps/windows/publish/
+apps/windows/installer/output/
+*.user
+*.suo
+*.pfx
+*.snk
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+supabase/.env
+!supabase/.env.example
+!**/.env.example
+
+# Supabase local temp
+supabase/.temp/
+supabase/.branches/
+
+# Test & IDE artifacts
+playwright-report/
+test-results/
+.DS_Store
+Thumbs.db

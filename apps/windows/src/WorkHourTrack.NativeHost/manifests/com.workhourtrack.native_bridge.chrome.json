@@ -1,0 +1,9 @@
+{
+  "name": "com.workhourtrack.native_bridge",
+  "description": "WorkHourTrack Browser Extension Native Messaging Bridge",
+  "path": "C:\\Program Files\\WorkHourTrack\\WorkHourTrack.NativeHost.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/"
+  ]
+}

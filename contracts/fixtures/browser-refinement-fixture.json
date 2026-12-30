@@ -1,0 +1,41 @@
+{
+  "name": "browser-refinement-fixture",
+  "description": "20 minutes in Edge including 12 minutes on an approved domain remains 20 minutes total, never 32.",
+  "intervals": [
+    {
+      "started_at": "2026-12-28T04:00:00Z",
+      "ended_at": "2026-12-28T04:12:00Z",
+      "activity_state": "active",
+      "app_identifier": "msedge.exe",
+      "app_label": "Microsoft Edge",
+      "app_category": "neutral",
+      "domain_hostname": "github.com",
+      "domain_label": "GitHub",
+      "domain_category": "productive"
+    },
+    {
+      "started_at": "2026-12-28T04:12:00Z",
+      "ended_at": "2026-12-28T04:20:00Z",
+      "activity_state": "active",
+      "app_identifier": "msedge.exe",
+      "app_label": "Microsoft Edge",
+      "app_category": "neutral",
+      "domain_hostname": null,
+      "domain_label": null,
+      "domain_category": "unclassified"
+    }
+  ],
+  "expected": {
+    "total_active_seconds": 1200,
+    "app_totals": {
+      "Microsoft Edge": 1200
+    },
+    "domain_totals": {
+      "github.com": 720
+    },
+    "category_totals": {
+      "productive": 720,
+      "unclassified": 480
+    }
+  }
+}

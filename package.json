@@ -1,0 +1,26 @@
+{
+  "name": "workhourtrack-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "contracts",
+    "apps/web",
+    "apps/extension"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build:web": "npm --workspace=apps/web run build",
+    "build:extension": "npm --workspace=apps/extension run build",
+    "test:contracts": "npm --workspace=contracts run test",
+    "test:web": "npm --workspace=apps/web run test",
+    "test:extension": "npm --workspace=apps/extension run test",
+    "test": "npm run test:contracts && npm run test:extension && npm run test:web",
+    "typecheck": "npm --workspace=contracts run typecheck && npm --workspace=apps/extension run typecheck && npm --workspace=apps/web run typecheck",
+    "lint": "npm --workspace=apps/web run lint"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

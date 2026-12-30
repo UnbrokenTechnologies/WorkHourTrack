@@ -1,0 +1,41 @@
+{
+  "name": "overnight-shift-fixture",
+  "description": "22:00-06:00 IST shift with a 30-minute break totals 7h 30m (27000s). Attendance belongs to starting date. Calendar totals split at local midnight.",
+  "timezone": "Asia/Kolkata",
+  "shift": {
+    "shift_date": "2026-12-28",
+    "scheduled_start": "2026-12-28T16:30:00Z",
+    "scheduled_end": "2026-12-29T00:30:00Z",
+    "target_minutes": 450,
+    "grace_minutes": 10
+  },
+  "session": {
+    "check_in_at": "2026-12-28T16:30:00Z",
+    "check_out_at": "2026-12-29T00:30:00Z",
+    "breaks": [
+      {
+        "started_at": "2026-12-28T19:30:00Z",
+        "ended_at": "2026-12-28T20:00:00Z",
+        "paid": false
+      }
+    ]
+  },
+  "expected_shift_date_report": {
+    "shift_date": "2026-12-28",
+    "gross_seconds": 28800,
+    "unpaid_break_seconds": 1800,
+    "net_worked_seconds": 27000
+  },
+  "expected_calendar_date_split": {
+    "2026-12-28": {
+      "gross_seconds": 7200,
+      "unpaid_break_seconds": 0,
+      "net_worked_seconds": 7200
+    },
+    "2026-12-29": {
+      "gross_seconds": 21600,
+      "unpaid_break_seconds": 1800,
+      "net_worked_seconds": 19800
+    }
+  }
+}

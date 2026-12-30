@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  --wht-navy: #0f172a;
+  --wht-navy-hover: #1e293b;
+  --wht-canvas: #f8fafc;
+  --wht-surface: #ffffff;
+  --wht-teal: #0d9488;
+  --wht-teal-dark: #0f766e;
+  --wht-amber: #d97706;
+  --wht-amber-bg: #fef3c7;
+  --wht-border: #e2e8f0;
+  --wht-text: #0f172a;
+  --wht-muted: #475569;
+}
+
+body {
+  background-color: var(--wht-canvas);
+  color: var(--wht-text);
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--wht-teal);
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-container {
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  table {
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+}

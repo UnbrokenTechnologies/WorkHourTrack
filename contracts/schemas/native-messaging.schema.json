@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://workhourtrack.local/schemas/native-messaging.schema.json",
+  "title": "WorkHourTrack Native Messaging Protocol",
+  "description": "Strict schema for Chrome/Edge MV3 extension <-> WorkHourTrack.NativeHost.exe <-> WPF desktop app",
+  "oneOf": [
+    { "$ref": "#/$defs/PairingChallengeRequest" },
+    { "$ref": "#/$defs/PairingChallengeResponse" },
+    { "$ref": "#/$defs/PairingCompleteRequest" },
+    { "$ref": "#/$defs/PairingCompleteResponse" },
+    { "$ref": "#/$defs/StatusQueryRequest" },
+    { "$ref": "#/$defs/StatusUpdateResponse" },
+    { "$ref": "#/$defs/DomainActivityEvent" },
+    { "$ref": "#/$defs/DomainActivityAck" },
+    { "$ref": "#/$defs/DisconnectRequest" },
+    { "$ref": "#/$defs/DisconnectResponse" }
+  ],
+  "$defs": {
+    "PairingChallengeRequest": {
+      "type": "object",
+      "required": ["type", "request_id", "browser", "profile_token", "sent_at"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "pairing_challenge_request" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "browser": { "type": "string", "enum": ["chrome", "edge"] },
+        "profile_token": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "sent_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PairingChallengeResponse": {
+      "type": "object",
+      "required": ["type", "request_id", "ok", "challenge", "expires_at"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "pairing_challenge_response" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "ok": { "type": "boolean" },
+        "challenge": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "expires_at": { "type": "string", "format": "date-time" },
+        "error": { "type": "string" }
+      }
+    },
+    "PairingCompleteRequest": {
+      "type": "object",
+      "required": ["type", "request_id", "profile_token", "challenge", "challenge_hmac", "sent_at"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "pairing_complete_request" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "profile_token": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "challenge": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "challenge_hmac": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "sent_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PairingCompleteResponse": {
+      "type": "object",
+      "required": ["type", "request_id", "ok", "paired", "monitoring_state", "permitted_hosts"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "pairing_complete_response" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "ok": { "type": "boolean" },
+        "paired": { "type": "boolean" },
+        "monitoring_state": { "type": "string", "enum": ["active", "paused", "stopped", "unavailable"] },
+        "session_id": { "type": ["string", "null"], "format": "uuid" },
+        "permitted_hosts": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9.-]+$"
+          }
+        },
+        "error": { "type": "string" }
+      }
+    },
+    "StatusQueryRequest": {
+      "type": "object",
+      "required": ["type", "request_id", "profile_token", "sent_at"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "status_query" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "profile_token": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "sent_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "StatusUpdateResponse": {
+      "type": "object",
+      "required": ["type", "request_id", "ok", "paired", "monitoring_state", "website_scope_enabled", "permitted_hosts"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "status_update" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "ok": { "type": "boolean" },
+        "paired": { "type": "boolean" },
+        "monitoring_state": { "type": "string", "enum": ["active", "paused", "stopped", "unavailable"] },
+        "website_scope_enabled": { "type": "boolean" },
+        "session_id": { "type": ["string", "null"], "format": "uuid" },
+        "permitted_hosts": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9.-]+$"
+          }
+        },
+        "error": { "type": "string" }
+      }
+    },
+    "DomainActivityEvent": {
+      "type": "object",
+      "required": ["type", "request_id", "profile_token", "session_id", "hostname", "is_browser_focused", "is_incognito", "observed_at"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "domain_activity" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "profile_token": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "session_id": { "type": "string", "format": "uuid" },
+        "hostname": {
+          "type": ["string", "null"],
+          "description": "Approved lowercase hostname only; null when unapproved or non-http(s). Never a full URL, path, query, fragment, or title.",
+          "pattern": "^[a-z0-9.-]+$"
+        },
+        "is_browser_focused": { "type": "boolean" },
+        "is_incognito": { "const": false },
+        "observed_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "DomainActivityAck": {
+      "type": "object",
+      "required": ["type", "request_id", "accepted", "monitoring_state"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "domain_activity_ack" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "accepted": { "type": "boolean" },
+        "reason": { "type": "string" },
+        "monitoring_state": { "type": "string", "enum": ["active", "paused", "stopped", "unavailable"] }
+      }
+    },
+    "DisconnectRequest": {
+      "type": "object",
+      "required": ["type", "request_id", "profile_token", "sent_at"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "disconnect" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "profile_token": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "sent_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "DisconnectResponse": {
+      "type": "object",
+      "required": ["type", "request_id", "ok", "paired"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "disconnect_ack" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "ok": { "type": "boolean" },
+        "paired": { "const": false }
+      }
+    }
+  }
+}

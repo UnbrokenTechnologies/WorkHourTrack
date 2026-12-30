@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>WorkHourTrack Extension</title>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; width: 320px; margin: 0; padding: 14px; background: #f8fafc; color: #0f172a; }
+    h1 { font-size: 15px; margin: 0 0 6px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 600; font-size: 11px; background: #e2e8f0; }
+    .badge.active { background: #ccfbf1; color: #0f766e; }
+    .badge.paused { background: #fef3c7; color: #92400e; }
+    button { width: 100%; border: 0; border-radius: 6px; padding: 8px 10px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    .primary { background: #0d9488; color: #fff; }
+    .secondary { background: #e2e8f0; color: #0f172a; }
+    .danger { background: #fee2e2; color: #991b1b; }
+    ul { margin: 6px 0 0; padding-left: 16px; }
+  </style>
+</head>
+<body>
+  <h1>WorkHourTrack Bridge</h1>
+  <div class="card">
+    <div>Status: <span id="stateBadge" class="badge">Checking...</span></div>
+    <div id="profileInfo" style="margin-top:6px;color:#475569;">Profile: —</div>
+    <div id="errorBox" style="margin-top:6px;color:#b45309;"></div>
+  </div>
+
+  <div class="card">
+    <strong>Permitted Work Hostnames</strong>
+    <ul id="hostList"><li>None loaded</li></ul>
+    <button id="grantBtn" class="primary" type="button">Grant Approved Work Origins</button>
+  </div>
+
+  <button id="pairBtn" class="primary" type="button">Pair Browser Profile</button>
+  <button id="disconnectBtn" class="danger" type="button">Disconnect</button>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
